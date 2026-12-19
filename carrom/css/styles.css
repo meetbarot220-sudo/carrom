@@ -510,6 +510,73 @@ body {
   pointer-events: none;
 }
 
+/* 15-SECOND TURN TIMER BAR (1v1) */
+.turn-timer-wrap {
+  width: 100%;
+  max-width: 520px;
+  background: rgba(20, 10, 6, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 7px 14px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.turn-timer-wrap.hidden {
+  display: none;
+}
+
+.turn-timer-wrap.bot-idle {
+  opacity: 0.55;
+}
+
+.turn-timer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+}
+
+.turn-timer-seconds {
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.turn-timer-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.turn-timer-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c81e32 0%, #ef3b4f 100%);
+  will-change: width;
+}
+
+/* CLEAN 1v1 INTERFACE OVERRIDES */
+.game-screen.mode-1v1 .top-bar {
+  display: none;
+}
+
+body.mode-1v1 #btn-end-menu {
+  display: none;
+}
+
+body.mode-1v1 .end-actions {
+  grid-template-columns: 1fr;
+}
+
 .slider-label {
   font-size: 0.78rem;
   font-weight: 700;

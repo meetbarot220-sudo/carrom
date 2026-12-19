@@ -7,9 +7,9 @@ import {
   COIN_VISUALS,
   GAME_MODES,
   PHYSICS_CONFIG,
-} from './constants.js';
+} from './constants.js?v=6';
 import { audio } from './audio.js';
-import { BoardRenderer } from './renderer.js';
+import { BoardRenderer } from './renderer.js?v=6';
 import { CarromPhysics } from './physics.js';
 import { CarromRules } from './rules.js';
 import { CarromAI } from './ai.js';
@@ -62,6 +62,8 @@ class CarromGame {
 
     this.lastFrameTime = 0;
     this.elapsedMs = 0;
+    this.turnTimeLimitMs = 15000;
+    this.turnTimeRemainingMs = 15000;
     this.botTimer = null;
     this.countdownTimer = null;
     this.toastTimer = null;
@@ -256,11 +258,6 @@ class CarromGame {
     });
 
     // End Screen Modal
-    document.getElementById('btn-play-again').addEventListener('click', () => {
-      this._closeModal('modal-end');
-      this.startMatch(this.mode);
-    });
-
     document.getElementById('btn-end-menu').addEventListener('click', () => {
       this._closeModal('modal-end');
       this._openModeSwitch();
@@ -329,6 +326,19 @@ class CarromGame {
       const runId = this.countdownRunId;
 
       this.mode = mode;
+      const is1v1 = mode === GAME_MODES.ONE_V_ONE;
+      document.body.classList.toggle('mode-1v1', is1v1);
+      const gameScreen = document.getElementById('screen-game');
+      if (gameScreen) gameScreen.classList.toggle('mode-1v1', is1v1);
+
+      const turnTimerWrap = document.getElementById('turn-timer-wrap');
+      if (turnTimerWrap) {
+        turnTimerWrap.classList.toggle('hidden', !is1v1);
+        turnTimerWrap.classList.add('bot-idle');
+      }
+      this.turnTimeRemainingMs = this.turnTimeLimitMs;
+      this._updateTurnTimerBar();
+
       this.rules = new CarromRules(mode, this.playerName);
       this.physics.setupRack(mode);
       this.renderer.particles = [];
@@ -394,10 +404,23 @@ class CarromGame {
 
       const step = steps[idx];
       textEl.textContent = step.label;
-      textEl.style.animationDuration = `${step.duration}ms`;
       textEl.classList.remove('animate');
-      void textEl.offsetWidth;
-      textEl.classList.add('animate');
+      if (typeof textEl.animate === 'function') {
+        textEl.animate(
+          [
+            { opacity: 0, transform: 'scale(0.5)' },
+            { opacity: 1, transform: 'scale(1.12)', offset: 0.2 },
+            { opacity: 1, transform: 'scale(1)', offset: 0.45 },
+            { opacity: 1, transform: 'scale(1)', offset: 0.82 },
+            { opacity: 0, transform: 'scale(1.25)' },
+          ],
+          { duration: step.duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        );
+      } else {
+        textEl.style.animationDuration = `${step.duration}ms`;
+        void textEl.offsetWidth;
+        textEl.classList.add('animate');
+      }
       idx += 1;
 
       this.countdownTimer = setTimeout(showStep, step.duration);
@@ -421,7 +444,7 @@ class CarromGame {
   }
 
   pauseGame() {
-    if (this.gameState !== 'playing') {
+    if (this.mode === GAME_MODES.ONE_V_ONE || this.gameState !== 'playing') {
       return;
     }
     this.pausedFromState = this.gameState;
@@ -458,13 +481,51 @@ class CarromGame {
     if (player.isBot) {
       sliderWrap.classList.add('disabled');
       this.turnPhase = 'bot_thinking';
+      this._setTurnTimerActive(false);
       this._scheduleBotShot(player);
     } else {
       sliderWrap.classList.remove('disabled');
       slider.value = Math.round(spot.x);
       this.turnPhase = 'aiming';
+      this.turnTimeRemainingMs = this.turnTimeLimitMs;
+      this._setTurnTimerActive(true);
+      this._updateTurnTimerBar();
       audio.playTurnChime();
     }
+  }
+
+  _setTurnTimerActive(active) {
+    if (this.mode !== GAME_MODES.ONE_V_ONE) return;
+    const wrap = document.getElementById('turn-timer-wrap');
+    if (!wrap) return;
+    wrap.classList.toggle('bot-idle', !active);
+    if (!active) {
+      this.turnTimeRemainingMs = this.turnTimeLimitMs;
+      this._updateTurnTimerBar();
+    }
+  }
+
+  _updateTurnTimerBar() {
+    if (this.mode !== GAME_MODES.ONE_V_ONE) return;
+    const fill = document.getElementById('turn-timer-fill');
+    const secsEl = document.getElementById('turn-timer-seconds');
+    if (!fill || !secsEl) return;
+    const clamped = Math.max(0, Math.min(this.turnTimeLimitMs, this.turnTimeRemainingMs));
+    const pct = (clamped / this.turnTimeLimitMs) * 100;
+    fill.style.width = `${pct.toFixed(2)}%`;
+    secsEl.textContent = `${Math.ceil(clamped / 1000)}s`;
+  }
+
+  _handleTurnTimeout() {
+    if (this.gameState !== 'playing' || this.turnPhase !== 'aiming') return;
+    this.dragMode = null;
+    this.activePointerId = null;
+    this._resetAim();
+    document.getElementById('striker-slider-wrap').classList.add('disabled');
+    audio.playFoul();
+    this._showToast("Time's up! Turn passed.", 'foul');
+    this.rules._advanceTurn();
+    this._beginTurn();
   }
 
   _scheduleBotShot(player) {
@@ -668,15 +729,18 @@ class CarromGame {
     const layout = document.getElementById('game-layout');
     const panel = document.getElementById('players-panel');
     const slider = document.getElementById('striker-slider-wrap');
+    const turnTimer = document.getElementById('turn-timer-wrap');
     if (!layout || layout.clientWidth === 0) return;
 
     const isStacked = window.innerWidth <= 860;
     const sliderH = slider ? slider.offsetHeight + 12 : 52;
+    const timerH =
+      turnTimer && !turnTimer.classList.contains('hidden') ? turnTimer.offsetHeight + 10 : 0;
     const panelW = !isStacked && panel ? panel.offsetWidth + 18 : 0;
     const panelH = isStacked && panel ? panel.offsetHeight + 10 : 0;
 
     const availW = layout.clientWidth - panelW - 8;
-    const availH = layout.clientHeight - panelH - sliderH - 8;
+    const availH = layout.clientHeight - panelH - sliderH - timerH - 8;
     const size = Math.max(220, Math.floor(Math.min(availW, availH, 680)));
 
     this.renderer.resize(size);
@@ -785,8 +849,22 @@ class CarromGame {
     this.lastFrameTime = now;
 
     if (this.gameState === 'playing') {
-      this.elapsedMs += Math.min(dt, 100);
+      const clampedDt = Math.min(dt, 100);
+      this.elapsedMs += clampedDt;
       this._updateTimerHUD();
+
+      if (
+        this.mode === GAME_MODES.ONE_V_ONE &&
+        this.turnPhase === 'aiming' &&
+        this.rules &&
+        !this.rules.currentPlayer.isBot
+      ) {
+        this.turnTimeRemainingMs -= clampedDt;
+        this._updateTurnTimerBar();
+        if (this.turnTimeRemainingMs <= 0) {
+          this._handleTurnTimeout();
+        }
+      }
 
       if (this.turnPhase === 'shooting') {
         const moving = this.physics.step(dt);
@@ -822,6 +900,7 @@ class CarromGame {
         isHumanTurn: !this.rules.currentPlayer.isBot,
         canShoot: this.gameState === 'playing' && this.turnPhase === 'aiming',
         activeSide: this.rules.currentPlayer.side,
+        useBlueStriker: this.mode === GAME_MODES.ONE_V_ONE && !this.rules.currentPlayer.isBot,
         aim: this.showAimGuide ? this.aim : { active: false },
       });
     }

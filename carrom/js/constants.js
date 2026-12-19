@@ -79,12 +79,12 @@ export const COIN_TYPES = {
 
 export const COIN_VISUALS = {
   [COIN_TYPES.WHITE]: {
-    label: 'White',
-    primary: '#f5ecd7',
-    secondary: '#d6c6a5',
-    rim: '#b8a582',
-    accent: '#9c8661',
-    text: '#2c2219',
+    label: 'Blue',
+    primary: '#1a8cff',
+    secondary: '#0b57d0',
+    rim: '#093899',
+    accent: '#ffffff',
+    text: '#ffffff',
   },
   [COIN_TYPES.BLACK]: {
     label: 'Black',

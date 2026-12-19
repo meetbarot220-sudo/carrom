@@ -412,7 +412,8 @@ export class BoardRenderer {
         state.striker.x,
         state.striker.y,
         state.strikerValid,
-        state.isHumanTurn && state.canShoot
+        state.isHumanTurn && state.canShoot,
+        Boolean(state.useBlueStriker)
       );
     }
 
@@ -441,6 +442,11 @@ export class BoardRenderer {
   }
 
   _drawCoin(ctx, x, y, r, coinType) {
+    if (coinType === COIN_TYPES.WHITE) {
+      this._drawBluePiece(ctx, x, y, r);
+      return;
+    }
+
     const vis = COIN_VISUALS[coinType] || COIN_VISUALS[COIN_TYPES.WHITE];
 
     // Drop shadow
@@ -492,9 +498,90 @@ export class BoardRenderer {
     ctx.fill();
   }
 
-  _drawStriker(ctx, x, y, isValid, highlightReady) {
+  _drawBluePiece(ctx, x, y, r) {
+    // 1. Subtle 3D drop shadow
+    ctx.beginPath();
+    ctx.arc(x + 2.2, y + 3.8, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(8, 16, 40, 0.42)';
+    ctx.fill();
+
+    // 2. Outer cobalt-blue 3D rim / border
+    const rimGrad = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+    rimGrad.addColorStop(0, '#1e5be0');
+    rimGrad.addColorStop(0.55, '#0e3aa8');
+    rimGrad.addColorStop(1, '#072473');
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = rimGrad;
+    ctx.fill();
+
+    ctx.strokeStyle = '#061d5c';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 3. Glossy azure inner disc
+    const innerR = r * 0.77;
+    const faceGrad = ctx.createRadialGradient(
+      x - innerR * 0.28,
+      y - innerR * 0.28,
+      innerR * 0.08,
+      x,
+      y,
+      innerR
+    );
+    faceGrad.addColorStop(0, '#4dc3ff');
+    faceGrad.addColorStop(0.55, '#1388f5');
+    faceGrad.addColorStop(1, '#0a5cc9');
+
+    ctx.beginPath();
+    ctx.arc(x, y, innerR, 0, Math.PI * 2);
+    ctx.fillStyle = faceGrad;
+    ctx.fill();
+
+    // Crisp light-blue inner bezel ring
+    ctx.strokeStyle = 'rgba(215, 242, 255, 0.78)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // 4. Clean white 3-pointed star emblem in center
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    const outerTip = innerR * 0.62;
+    const innerNotch = innerR * 0.16;
+    for (let i = 0; i < 3; i++) {
+      const tipAngle = (i * Math.PI * 2) / 3 - Math.PI / 2;
+      const notchAngle = tipAngle + Math.PI / 3;
+      const tx = Math.cos(tipAngle) * outerTip;
+      const ty = Math.sin(tipAngle) * outerTip;
+      const nx = Math.cos(notchAngle) * innerNotch;
+      const ny = Math.sin(notchAngle) * innerNotch;
+      if (i === 0) ctx.moveTo(tx, ty);
+      else ctx.lineTo(tx, ty);
+      ctx.lineTo(nx, ny);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 5. Smooth glossy top-left highlight
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.26, y - r * 0.3, r * 0.28, r * 0.14, -Math.PI / 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.fill();
+  }
+
+  _drawStriker(ctx, x, y, isValid, highlightReady, useBlueStriker = false) {
     const r = STRIKER_RADIUS;
-    const vis = COIN_VISUALS[COIN_TYPES.STRIKER];
+    const vis = useBlueStriker
+      ? {
+          primary: '#3b8cff',
+          secondary: '#1246a3',
+          rim: '#8ec2ff',
+          accent: '#dceeff',
+        }
+      : COIN_VISUALS[COIN_TYPES.STRIKER];
 
     // Ready pulse ring
     if (highlightReady && isValid) {
@@ -553,6 +640,13 @@ export class BoardRenderer {
     ctx.fillStyle = vis.accent;
     ctx.fill();
     ctx.restore();
+
+    if (useBlueStriker) {
+      ctx.beginPath();
+      ctx.arc(x - r * 0.28, y - r * 0.28, r * 0.24, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.fill();
+    }
   }
 
   _drawAimGuide(ctx, striker, aim, coins) {
