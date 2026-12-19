@@ -17,6 +17,8 @@ export class CarromRules {
 
     this.shotPocketed = [];
     this.strikerPocketed = false;
+    this.scoredCoinEvents = new Map(); // 1v1 only: coin.id -> { scorerId, delta }
+    this.queenScored = false;
   }
 
   _createPlayers(mode, humanName) {
@@ -32,6 +34,7 @@ export class CarromRules {
           totalCoins: 9,
           pocketedCount: 0,
           fouls: 0,
+          score: 0,
         },
         {
           id: 1,
@@ -43,6 +46,7 @@ export class CarromRules {
           totalCoins: 9,
           pocketedCount: 0,
           fouls: 0,
+          score: 0,
         },
       ];
     }
@@ -110,6 +114,26 @@ export class CarromRules {
       this.strikerPocketed = true;
     } else {
       this.shotPocketed.push(coin);
+      if (
+        this.mode === GAME_MODES.ONE_V_ONE &&
+        coin.coinType !== COIN_TYPES.QUEEN &&
+        !this.scoredCoinEvents.has(coin.id)
+      ) {
+        const shooter = this.currentPlayer;
+        const delta = coin.coinType === shooter.coinType ? 20 : -10;
+        shooter.score += delta;
+        this.scoredCoinEvents.set(coin.id, { scorerId: shooter.id, delta });
+      }
+    }
+  }
+
+  _reverseCoinScore(coin) {
+    if (this.mode !== GAME_MODES.ONE_V_ONE || !coin) return;
+    const entry = this.scoredCoinEvents.get(coin.id);
+    if (entry) {
+      const scorer = this.players.find((p) => p.id === entry.scorerId);
+      if (scorer) scorer.score -= entry.delta;
+      this.scoredCoinEvents.delete(coin.id);
     }
   }
 
@@ -156,6 +180,7 @@ export class CarromRules {
       );
       if (returnable) {
         physics.returnCoinToCenter(returnable);
+        this._reverseCoinScore(returnable);
         message += ' Penalty coin returned.';
       }
 
@@ -165,13 +190,14 @@ export class CarromRules {
     }
 
     // 2. Queen handling (no striker foul)
+    const queenPtsLabel = this.mode === GAME_MODES.ONE_V_ONE ? '+50 pts' : '+3 pts';
     if (queenPocketedThisShot) {
       if (ownPocketed.length > 0) {
         this.queenOwner = player.id;
         this.queenPendingPlayer = null;
         keepTurn = true;
         msgType = 'queen';
-        message = `${player.name} pocketed & covered the Queen! (+3 pts)`;
+        message = `${player.name} pocketed & covered the Queen! (${queenPtsLabel})`;
       } else {
         this.queenPendingPlayer = player.id;
         keepTurn = true;
@@ -184,7 +210,7 @@ export class CarromRules {
         this.queenPendingPlayer = null;
         keepTurn = true;
         msgType = 'queen';
-        message = `${player.name} covered the Queen! (+3 pts)`;
+        message = `${player.name} covered the Queen! (${queenPtsLabel})`;
       } else {
         if (queenCoin && queenCoin.pocketed) {
           physics.returnCoinToCenter(queenCoin);
@@ -206,6 +232,12 @@ export class CarromRules {
       message = `${player.name} pocketed an opponent's coin. Turn passes.`;
     }
 
+    if (this.mode === GAME_MODES.ONE_V_ONE && this.queenOwner !== null && !this.queenScored) {
+      const qOwner = this.players.find((p) => p.id === this.queenOwner);
+      if (qOwner) qOwner.score += 50;
+      this.queenScored = true;
+    }
+
     this.syncCounts(physics.coins);
 
     // 3. Guard against clearing last coin while Queen is still on board
@@ -215,6 +247,7 @@ export class CarromRules {
           const lastCoin = physics.coins.find((c) => c.pocketed && c.coinType === p.coinType);
           if (lastCoin) {
             physics.returnCoinToCenter(lastCoin);
+            this._reverseCoinScore(lastCoin);
           }
           if (p.id === player.id) {
             keepTurn = false;
@@ -253,6 +286,9 @@ export class CarromRules {
   }
 
   getPlayerScore(player) {
+    if (this.mode === GAME_MODES.ONE_V_ONE) {
+      return player.score;
+    }
     const base = player.pocketedCount;
     const queenBonus = this.queenOwner === player.id ? 3 : 0;
     return base + queenBonus;

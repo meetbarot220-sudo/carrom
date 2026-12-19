@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1e110a" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23e5b85c'/><circle cx='50' cy='50' r='18' fill='%23d92b4b'/></svg>" />
   <title>Carrom Master — Classic 2D Carrom Board</title>
-  <link rel="stylesheet" href="./css/styles.css?v=5" />
+  <link rel="stylesheet" href="./css/styles.css?v=8" />
 </head>
 <body>
   <div id="app">
@@ -90,15 +90,7 @@
         <div class="players-panel" id="players-panel"></div>
 
         <div class="board-column" id="board-column">
-          <div class="turn-timer-wrap hidden" id="turn-timer-wrap" aria-live="off">
-            <div class="turn-timer-header">
-              <span class="turn-timer-label">YOUR TIME</span>
-              <span class="turn-timer-seconds" id="turn-timer-seconds">15s</span>
-            </div>
-            <div class="turn-timer-track">
-              <div class="turn-timer-fill" id="turn-timer-fill"></div>
-            </div>
-          </div>
+          <div class="p1v1-slot p1v1-bot-slot hidden" id="p1v1-bot-slot"></div>
 
           <div class="board-wrapper" id="board-wrapper">
             <canvas id="carrom-canvas"></canvas>
@@ -116,6 +108,18 @@
               aria-label="Position Striker"
             />
           </div>
+
+          <div class="turn-timer-wrap hidden" id="turn-timer-wrap" aria-live="off">
+            <div class="turn-timer-header">
+              <span class="turn-timer-label">YOUR TIME</span>
+              <span class="turn-timer-seconds" id="turn-timer-seconds">15s</span>
+            </div>
+            <div class="turn-timer-track">
+              <div class="turn-timer-fill" id="turn-timer-fill"></div>
+            </div>
+          </div>
+
+          <div class="p1v1-slot p1v1-human-slot hidden" id="p1v1-human-slot"></div>
         </div>
       </main>
 
@@ -224,6 +228,6 @@
     })();
   </script>
   <script src="./lib/matter.min.js?v=2" onerror="document.getElementById('loading-error').textContent='Failed to load ./lib/matter.min.js';document.getElementById('loading-error').classList.remove('hidden');"></script>
-  <script type="module" src="./js/game.js?v=7" onerror="document.getElementById('loading-error').textContent='Failed to load ./js/game.js';document.getElementById('loading-error').classList.remove('hidden');"></script>
+  <script type="module" src="./js/game.js?v=8" onerror="document.getElementById('loading-error').textContent='Failed to load ./js/game.js';document.getElementById('loading-error').classList.remove('hidden');"></script>
 </body>
 </html>

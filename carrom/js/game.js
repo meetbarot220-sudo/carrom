@@ -11,7 +11,7 @@ import {
 import { audio } from './audio.js';
 import { BoardRenderer } from './renderer.js?v=6';
 import { CarromPhysics } from './physics.js';
-import { CarromRules } from './rules.js';
+import { CarromRules } from './rules.js?v=8';
 import { CarromAI } from './ai.js';
 
 class CarromGame {
@@ -327,9 +327,15 @@ class CarromGame {
 
       this.mode = mode;
       const is1v1 = mode === GAME_MODES.ONE_V_ONE;
+      document.body.classList.remove('loss-screen');
       document.body.classList.toggle('mode-1v1', is1v1);
       const gameScreen = document.getElementById('screen-game');
       if (gameScreen) gameScreen.classList.toggle('mode-1v1', is1v1);
+
+      const botSlot = document.getElementById('p1v1-bot-slot');
+      const humanSlot = document.getElementById('p1v1-human-slot');
+      if (botSlot) botSlot.classList.toggle('hidden', !is1v1);
+      if (humanSlot) humanSlot.classList.toggle('hidden', !is1v1);
 
       const turnTimerWrap = document.getElementById('turn-timer-wrap');
       if (turnTimerWrap) {
@@ -730,46 +736,79 @@ class CarromGame {
     const panel = document.getElementById('players-panel');
     const slider = document.getElementById('striker-slider-wrap');
     const turnTimer = document.getElementById('turn-timer-wrap');
+    const botSlot = document.getElementById('p1v1-bot-slot');
+    const humanSlot = document.getElementById('p1v1-human-slot');
     if (!layout || layout.clientWidth === 0) return;
 
+    const is1v1 = this.mode === GAME_MODES.ONE_V_ONE;
     const isStacked = window.innerWidth <= 860;
-    const sliderH = slider ? slider.offsetHeight + 12 : 52;
+    const sliderH = slider ? slider.offsetHeight + 10 : 50;
     const timerH =
-      turnTimer && !turnTimer.classList.contains('hidden') ? turnTimer.offsetHeight + 10 : 0;
-    const panelW = !isStacked && panel ? panel.offsetWidth + 18 : 0;
-    const panelH = isStacked && panel ? panel.offsetHeight + 10 : 0;
+      turnTimer && !turnTimer.classList.contains('hidden') ? turnTimer.offsetHeight + 8 : 0;
+    const botSlotH =
+      is1v1 && botSlot && !botSlot.classList.contains('hidden') ? botSlot.offsetHeight + 8 : 0;
+    const humanSlotH =
+      is1v1 && humanSlot && !humanSlot.classList.contains('hidden') ? humanSlot.offsetHeight + 8 : 0;
+
+    const panelW = !is1v1 && !isStacked && panel ? panel.offsetWidth + 18 : 0;
+    const panelH = !is1v1 && isStacked && panel ? panel.offsetHeight + 10 : 0;
 
     const availW = layout.clientWidth - panelW - 8;
-    const availH = layout.clientHeight - panelH - sliderH - timerH - 8;
-    const size = Math.max(220, Math.floor(Math.min(availW, availH, 680)));
+    const availH = layout.clientHeight - panelH - sliderH - timerH - botSlotH - humanSlotH - 8;
+    const size = Math.max(210, Math.floor(Math.min(availW, availH, 680)));
 
     this.renderer.resize(size);
+
+    if (is1v1) {
+      if (botSlot) botSlot.style.maxWidth = `${size}px`;
+      if (humanSlot) humanSlot.style.maxWidth = `${size}px`;
+      if (turnTimer) turnTimer.style.maxWidth = `${size}px`;
+    }
+  }
+
+  _createPlayerCard(p) {
+    const isActive = p.id === this.rules.currentPlayer.id && this.gameState !== 'gameover';
+    const vis = COIN_VISUALS[p.coinType];
+    const remaining = p.totalCoins - p.pocketedCount;
+
+    const card = document.createElement('div');
+    card.className = `player-card${isActive ? ' active-turn' : ''}`;
+    card.innerHTML = `
+      <div class="p-avatar">${p.avatar}</div>
+      <div class="p-info">
+        <div class="p-name">${this._escapeHtml(p.name)}</div>
+        <div class="p-meta">
+          <span class="coin-swatch" style="background:${vis.primary}"></span>
+          <span>${p.pocketedCount}/${p.totalCoins} (${remaining} left)</span>
+        </div>
+      </div>
+      <div class="p-score-badge">${this.rules.getPlayerScore(p)}</div>
+    `;
+    return card;
   }
 
   _renderPlayersHUD() {
     if (!this.rules) return;
+
+    if (this.mode === GAME_MODES.ONE_V_ONE) {
+      const botSlot = document.getElementById('p1v1-bot-slot');
+      const humanSlot = document.getElementById('p1v1-human-slot');
+      if (botSlot && humanSlot) {
+        botSlot.innerHTML = '';
+        humanSlot.innerHTML = '';
+        const bot = this.rules.players.find((p) => p.isBot);
+        const human = this.rules.players.find((p) => !p.isBot);
+        if (bot) botSlot.appendChild(this._createPlayerCard(bot));
+        if (human) humanSlot.appendChild(this._createPlayerCard(human));
+      }
+      return;
+    }
+
     const panel = document.getElementById('players-panel');
     panel.innerHTML = '';
 
     for (const p of this.rules.players) {
-      const isActive = p.id === this.rules.currentPlayer.id && this.gameState !== 'gameover';
-      const vis = COIN_VISUALS[p.coinType];
-      const remaining = p.totalCoins - p.pocketedCount;
-
-      const card = document.createElement('div');
-      card.className = `player-card${isActive ? ' active-turn' : ''}`;
-      card.innerHTML = `
-        <div class="p-avatar">${p.avatar}</div>
-        <div class="p-info">
-          <div class="p-name">${this._escapeHtml(p.name)}</div>
-          <div class="p-meta">
-            <span class="coin-swatch" style="background:${vis.primary}"></span>
-            <span>${p.pocketedCount}/${p.totalCoins} (${remaining} left)</span>
-          </div>
-        </div>
-        <div class="p-score-badge">${this.rules.getPlayerScore(p)}</div>
-      `;
-      panel.appendChild(card);
+      panel.appendChild(this._createPlayerCard(p));
     }
   }
 
@@ -807,6 +846,19 @@ class CarromGame {
 
   _showEndScreen(winner) {
     this.gameState = 'gameover';
+
+    if (this.mode === GAME_MODES.ONE_V_ONE && winner.isBot) {
+      document.body.classList.add('loss-screen');
+      const human = this.rules.players.find((p) => !p.isBot);
+      const finalScore = human ? this.rules.getPlayerScore(human) : 0;
+      document.getElementById('end-title').textContent = 'YOU LOST';
+      document.getElementById('end-subtitle').textContent = `YOUR SCORE: ${finalScore}`;
+      document.getElementById('end-scoreboard').innerHTML = '';
+      this._openModal('modal-end');
+      return;
+    }
+
+    document.body.classList.remove('loss-screen');
     this.renderer.spawnCelebration();
     audio.playFanfare();
 

@@ -565,8 +565,40 @@ body {
 }
 
 /* CLEAN 1v1 INTERFACE OVERRIDES */
-.game-screen.mode-1v1 .top-bar {
+.game-screen.mode-1v1 .top-bar,
+.game-screen.mode-1v1 .players-panel {
   display: none;
+}
+
+.p1v1-slot {
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  flex-shrink: 0;
+}
+
+.p1v1-slot.hidden {
+  display: none;
+}
+
+.p1v1-bot-slot {
+  justify-content: flex-start;
+}
+
+.p1v1-human-slot {
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
+.p1v1-slot .player-card {
+  width: auto;
+  min-width: 195px;
+  max-width: 260px;
+  padding: 7px 12px;
+}
+
+.game-screen.mode-1v1 .board-column {
+  gap: 7px;
 }
 
 body.mode-1v1 #btn-end-menu {
@@ -575,6 +607,24 @@ body.mode-1v1 #btn-end-menu {
 
 body.mode-1v1 .end-actions {
   grid-template-columns: 1fr;
+}
+
+body.loss-screen .end-banner .trophy,
+body.loss-screen #end-scoreboard,
+body.loss-screen .end-actions {
+  display: none;
+}
+
+body.loss-screen #end-title {
+  font-size: 1.9rem;
+  color: #ff7a8f;
+  margin-bottom: 10px;
+}
+
+body.loss-screen #end-subtitle {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .slider-label {
