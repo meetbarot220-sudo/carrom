@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e110a" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23e5b85c'/><circle cx='50' cy='50' r='18' fill='%23d92b4b'/></svg>" />
+  <title>Carrom Master — Classic 2D Carrom Board</title>
+  <link rel="stylesheet" href="./css/styles.css?v=2" />
+</head>
+<body>
+  <div id="app">
+    <!-- LOADING OVERLAY -->
+    <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+      <div class="loading-card">
+        <div class="emblem-ring loading-emblem">
+          <span class="emblem-queen"></span>
+        </div>
+        <h2>CARROM MASTER</h2>
+        <div class="loading-bar">
+          <div id="loading-progress-fill" class="loading-progress-fill"></div>
+        </div>
+        <p id="loading-status" class="loading-status">Loading resources...</p>
+        <p id="loading-error" class="loading-error hidden"></p>
+      </div>
+    </div>
+
+    <!-- MODE SELECTION -->
+    <section id="screen-mode" class="screen">
+      <div class="menu-card mode-card-wrap">
+        <div class="screen-header">
+          <button id="btn-mode-back" class="btn-icon" aria-label="Back">←</button>
+          <h2>Select Game Mode</h2>
+          <div class="spacer"></div>
+        </div>
+
+        <div class="setup-row">
+          <label for="input-player-name">Your Name</label>
+          <input id="input-player-name" type="text" maxlength="16" placeholder="You" value="You" />
+        </div>
+
+        <div class="setup-row">
+          <label>AI Difficulty</label>
+          <div class="segmented" id="difficulty-selector">
+            <button type="button" class="seg-btn" data-diff="easy">Easy</button>
+            <button type="button" class="seg-btn active" data-diff="medium">Medium</button>
+            <button type="button" class="seg-btn" data-diff="hard">Hard</button>
+          </div>
+        </div>
+
+        <div class="mode-grid">
+          <button id="btn-mode-1v1" class="mode-tile">
+            <div class="mode-badge">2 PLAYERS</div>
+            <h3>1 Player vs 1 Bot</h3>
+            <p>Classic duel: 9 White vs 9 Black coins + Red Queen.</p>
+          </button>
+
+          <button id="btn-mode-1v3" class="mode-tile">
+            <div class="mode-badge">4 PLAYERS</div>
+            <h3>1 Player vs 3 Bots</h3>
+            <p>Four-sided battle: Each player pockets their own color + Queen.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-GAME SCREEN -->
+    <section id="screen-game" class="screen game-screen active">
+      <header class="top-bar">
+        <div class="top-left">
+          <button id="btn-pause" class="btn-icon" aria-label="Pause">⏸</button>
+          <div class="timer-pill" id="hud-timer">00:00</div>
+        </div>
+
+        <div class="top-center">
+          <div class="queen-pill" id="hud-queen">
+            <span class="queen-dot"></span>
+            <span id="hud-queen-text">Queen: On Board</span>
+          </div>
+        </div>
+
+        <div class="top-right">
+          <div class="power-pill" id="hud-power">
+            <span>Power</span>
+            <div class="power-bar"><div class="power-fill" id="hud-power-fill"></div></div>
+          </div>
+          <button id="btn-quick-sfx" class="btn-icon" aria-label="Toggle Sound" title="Sound Effects">🔊</button>
+          <button id="btn-quick-music" class="btn-icon" aria-label="Toggle Music" title="Background Music">🎵</button>
+        </div>
+      </header>
+
+      <main class="game-layout" id="game-layout">
+        <div class="players-panel" id="players-panel"></div>
+
+        <div class="board-column" id="board-column">
+          <div class="board-wrapper" id="board-wrapper">
+            <canvas id="carrom-canvas"></canvas>
+          </div>
+
+          <div class="striker-slider-wrap" id="striker-slider-wrap">
+            <span class="slider-label">Striker</span>
+            <input
+              type="range"
+              id="striker-slider"
+              min="225"
+              max="775"
+              step="1"
+              value="500"
+              aria-label="Position Striker"
+            />
+          </div>
+        </div>
+      </main>
+
+      <div id="game-toast" class="game-toast hidden"></div>
+      <div id="countdown-overlay" class="countdown-overlay hidden" aria-live="polite">
+        <span id="countdown-text" class="countdown-text">3</span>
+      </div>
+    </section>
+
+    <!-- SETTINGS MODAL -->
+    <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Settings</h3>
+          <button class="btn-icon modal-close" data-close="modal-settings">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="toggle-row">
+            <span>Sound Effects</span>
+            <input type="checkbox" id="opt-sfx" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Background Music</span>
+            <input type="checkbox" id="opt-music" />
+          </label>
+          <label class="toggle-row">
+            <span>Aiming Trajectory Guide</span>
+            <input type="checkbox" id="opt-guide" checked />
+          </label>
+        </div>
+        <button class="btn btn-primary modal-close" data-close="modal-settings">Done</button>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY MODAL -->
+    <div id="modal-howto" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h3>How to Play</h3>
+          <button class="btn-icon modal-close" data-close="modal-howto">✕</button>
+        </div>
+        <div class="howto-body">
+          <h4>Controls (PC &amp; Mobile)</h4>
+          <ul>
+            <li><strong>Position Striker:</strong> Drag the slider below the board, or tap/drag along your bottom baseline.</li>
+            <li><strong>Aim &amp; Shoot:</strong> Touch or click the striker and <strong>pull backwards</strong> to set power &amp; angle, then release to shoot.</li>
+            <li><strong>Cancel Shot:</strong> Drag back to the striker's center before releasing.</li>
+          </ul>
+          <h4>Carrom Rules</h4>
+          <ul>
+            <li><strong>1 vs 1:</strong> You play White (9 coins) against the Bot's Black (9 coins).</li>
+            <li><strong>1 vs 3:</strong> Four players on four sides, each with 4 assigned coins of their color.</li>
+            <li><strong>Turns:</strong> Pocketing your own coin grants another turn. Missing or pocketing only an opponent's coin passes the turn.</li>
+            <li><strong>The Queen:</strong> Pocket the Red Queen and cover it by pocketing one of your own coins on the same or immediate next shot (+3 bonus points). Failing to cover returns the Queen to the center.</li>
+            <li><strong>Fouls:</strong> Pocketing the striker returns one of your pocketed coins to the center and ends your turn.</li>
+          </ul>
+        </div>
+        <button class="btn btn-primary modal-close" data-close="modal-howto">Got It</button>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="modal-pause" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Game Paused</h3>
+        </div>
+        <div class="menu-actions">
+          <button id="btn-resume" class="btn btn-primary">Resume Match</button>
+          <button id="btn-restart" class="btn btn-secondary">Restart Match</button>
+          <button id="btn-pause-settings" class="btn btn-secondary">Settings</button>
+          <button id="btn-pause-howto" class="btn btn-secondary">How to Play</button>
+          <button id="btn-pause-menu" class="btn btn-secondary">Switch Mode</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- END SCREEN MODAL -->
+    <div id="modal-end" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card modal-wide">
+        <div class="end-banner">
+          <div class="trophy">🏆</div>
+          <h2 id="end-title">You Win!</h2>
+          <p id="end-subtitle">Match completed in 02:14</p>
+        </div>
+        <div id="end-scoreboard" class="scoreboard"></div>
+        <div class="end-actions">
+          <button id="btn-play-again" class="btn btn-primary">Play Again</button>
+          <button id="btn-end-menu" class="btn btn-secondary">Switch Mode</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      if (window.location.protocol === 'file:') {
+        var statusEl = document.getElementById('loading-status');
+        var errEl = document.getElementById('loading-error');
+        if (statusEl) statusEl.textContent = 'Local HTTP Server Required';
+        if (errEl) {
+          errEl.textContent =
+            'Browsers block ES modules over file:// due to CORS. Run a local server (e.g. "python -m http.server 8080" or VS Code Live Server) and open http://localhost:8080.';
+          errEl.classList.remove('hidden');
+        }
+      }
+    })();
+  </script>
+  <script src="./lib/matter.min.js?v=2" onerror="document.getElementById('loading-error').textContent='Failed to load ./lib/matter.min.js';document.getElementById('loading-error').classList.remove('hidden');"></script>
+  <script type="module" src="./js/game.js?v=2" onerror="document.getElementById('loading-error').textContent='Failed to load ./js/game.js';document.getElementById('loading-error').classList.remove('hidden');"></script>
+</body>
+</html>
