@@ -332,8 +332,10 @@ class CarromGame {
       const gameScreen = document.getElementById('screen-game');
       if (gameScreen) gameScreen.classList.toggle('mode-1v1', is1v1);
 
+      const topRow = document.getElementById('p1v1-top-row');
       const botSlot = document.getElementById('p1v1-bot-slot');
       const humanSlot = document.getElementById('p1v1-human-slot');
+      if (topRow) topRow.classList.toggle('hidden', !is1v1);
       if (botSlot) botSlot.classList.toggle('hidden', !is1v1);
       if (humanSlot) humanSlot.classList.toggle('hidden', !is1v1);
 
@@ -735,18 +737,15 @@ class CarromGame {
     const layout = document.getElementById('game-layout');
     const panel = document.getElementById('players-panel');
     const slider = document.getElementById('striker-slider-wrap');
-    const turnTimer = document.getElementById('turn-timer-wrap');
-    const botSlot = document.getElementById('p1v1-bot-slot');
+    const topRow = document.getElementById('p1v1-top-row');
     const humanSlot = document.getElementById('p1v1-human-slot');
     if (!layout || layout.clientWidth === 0) return;
 
     const is1v1 = this.mode === GAME_MODES.ONE_V_ONE;
     const isStacked = window.innerWidth <= 860;
     const sliderH = slider ? slider.offsetHeight + 10 : 50;
-    const timerH =
-      turnTimer && !turnTimer.classList.contains('hidden') ? turnTimer.offsetHeight + 8 : 0;
-    const botSlotH =
-      is1v1 && botSlot && !botSlot.classList.contains('hidden') ? botSlot.offsetHeight + 8 : 0;
+    const topRowH =
+      is1v1 && topRow && !topRow.classList.contains('hidden') ? topRow.offsetHeight + 8 : 0;
     const humanSlotH =
       is1v1 && humanSlot && !humanSlot.classList.contains('hidden') ? humanSlot.offsetHeight + 8 : 0;
 
@@ -754,15 +753,14 @@ class CarromGame {
     const panelH = !is1v1 && isStacked && panel ? panel.offsetHeight + 10 : 0;
 
     const availW = layout.clientWidth - panelW - 8;
-    const availH = layout.clientHeight - panelH - sliderH - timerH - botSlotH - humanSlotH - 8;
+    const availH = layout.clientHeight - panelH - sliderH - topRowH - humanSlotH - 8;
     const size = Math.max(210, Math.floor(Math.min(availW, availH, 680)));
 
     this.renderer.resize(size);
 
     if (is1v1) {
-      if (botSlot) botSlot.style.maxWidth = `${size}px`;
+      if (topRow) topRow.style.maxWidth = `${size}px`;
       if (humanSlot) humanSlot.style.maxWidth = `${size}px`;
-      if (turnTimer) turnTimer.style.maxWidth = `${size}px`;
     }
   }
 
