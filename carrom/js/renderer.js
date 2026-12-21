@@ -413,7 +413,7 @@ export class BoardRenderer {
         state.striker.y,
         state.strikerValid,
         state.isHumanTurn && state.canShoot,
-        Boolean(state.useBlueStriker)
+        Boolean(state.useGrayStriker)
       );
     }
 
@@ -572,14 +572,14 @@ export class BoardRenderer {
     ctx.fill();
   }
 
-  _drawStriker(ctx, x, y, isValid, highlightReady, useBlueStriker = false) {
+  _drawStriker(ctx, x, y, isValid, highlightReady, useGrayStriker = false) {
     const r = STRIKER_RADIUS;
-    const vis = useBlueStriker
+    const vis = useGrayStriker
       ? {
-          primary: '#3b8cff',
-          secondary: '#1246a3',
-          rim: '#8ec2ff',
-          accent: '#dceeff',
+          primary: '#d6dbe2',
+          secondary: '#6b737e',
+          rim: '#eef2f6',
+          accent: '#3d434d',
         }
       : COIN_VISUALS[COIN_TYPES.STRIKER];
 
@@ -641,10 +641,10 @@ export class BoardRenderer {
     ctx.fill();
     ctx.restore();
 
-    if (useBlueStriker) {
+    if (useGrayStriker) {
       ctx.beginPath();
-      ctx.arc(x - r * 0.28, y - r * 0.28, r * 0.24, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.ellipse(x - r * 0.25, y - r * 0.28, r * 0.34, r * 0.16, -Math.PI / 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
       ctx.fill();
     }
   }

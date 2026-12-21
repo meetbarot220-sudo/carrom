@@ -511,18 +511,27 @@ body {
 }
 
 /* 15-SECOND TURN TIMER BAR (1v1) */
-.p1v1-top-row {
+.p1v1-top-row,
+.p1v1-bottom-row {
   width: 100%;
   max-width: 680px;
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  justify-content: flex-start;
   gap: 10px;
   flex-shrink: 0;
 }
 
-.p1v1-top-row.hidden {
+.p1v1-top-row {
+  justify-content: flex-start;
+}
+
+.p1v1-bottom-row {
+  justify-content: flex-end;
+}
+
+.p1v1-top-row.hidden,
+.p1v1-bottom-row.hidden {
   display: none;
 }
 
@@ -604,8 +613,9 @@ body {
 }
 
 .p1v1-human-slot {
+  width: auto;
+  flex: 0 1 auto;
   justify-content: flex-end;
-  margin-top: 2px;
 }
 
 .p1v1-slot .player-card {
@@ -616,11 +626,12 @@ body {
 }
 
 @media (max-width: 520px) {
-  .p1v1-top-row {
+  .p1v1-top-row,
+  .p1v1-bottom-row {
     gap: 8px;
   }
 
-  .p1v1-bot-slot .player-card {
+  .p1v1-slot .player-card {
     min-width: 0;
     padding: 6px 9px;
     gap: 7px;

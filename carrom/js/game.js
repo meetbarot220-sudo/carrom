@@ -9,7 +9,7 @@ import {
   PHYSICS_CONFIG,
 } from './constants.js?v=6';
 import { audio } from './audio.js';
-import { BoardRenderer } from './renderer.js?v=6';
+import { BoardRenderer } from './renderer.js?v=10';
 import { CarromPhysics } from './physics.js';
 import { CarromRules } from './rules.js?v=8';
 import { CarromAI } from './ai.js';
@@ -333,10 +333,14 @@ class CarromGame {
       if (gameScreen) gameScreen.classList.toggle('mode-1v1', is1v1);
 
       const topRow = document.getElementById('p1v1-top-row');
+      const bottomRow = document.getElementById('p1v1-bottom-row');
       const botSlot = document.getElementById('p1v1-bot-slot');
+      const botTimer = document.getElementById('bot-timer-wrap');
       const humanSlot = document.getElementById('p1v1-human-slot');
       if (topRow) topRow.classList.toggle('hidden', !is1v1);
+      if (bottomRow) bottomRow.classList.toggle('hidden', !is1v1);
       if (botSlot) botSlot.classList.toggle('hidden', !is1v1);
+      if (botTimer) botTimer.classList.toggle('hidden', !is1v1);
       if (humanSlot) humanSlot.classList.toggle('hidden', !is1v1);
 
       const turnTimerWrap = document.getElementById('turn-timer-wrap');
@@ -738,7 +742,7 @@ class CarromGame {
     const panel = document.getElementById('players-panel');
     const slider = document.getElementById('striker-slider-wrap');
     const topRow = document.getElementById('p1v1-top-row');
-    const humanSlot = document.getElementById('p1v1-human-slot');
+    const bottomRow = document.getElementById('p1v1-bottom-row');
     if (!layout || layout.clientWidth === 0) return;
 
     const is1v1 = this.mode === GAME_MODES.ONE_V_ONE;
@@ -746,21 +750,21 @@ class CarromGame {
     const sliderH = slider ? slider.offsetHeight + 10 : 50;
     const topRowH =
       is1v1 && topRow && !topRow.classList.contains('hidden') ? topRow.offsetHeight + 8 : 0;
-    const humanSlotH =
-      is1v1 && humanSlot && !humanSlot.classList.contains('hidden') ? humanSlot.offsetHeight + 8 : 0;
+    const bottomRowH =
+      is1v1 && bottomRow && !bottomRow.classList.contains('hidden') ? bottomRow.offsetHeight + 8 : 0;
 
     const panelW = !is1v1 && !isStacked && panel ? panel.offsetWidth + 18 : 0;
     const panelH = !is1v1 && isStacked && panel ? panel.offsetHeight + 10 : 0;
 
     const availW = layout.clientWidth - panelW - 8;
-    const availH = layout.clientHeight - panelH - sliderH - topRowH - humanSlotH - 8;
+    const availH = layout.clientHeight - panelH - sliderH - topRowH - bottomRowH - 8;
     const size = Math.max(210, Math.floor(Math.min(availW, availH, 680)));
 
     this.renderer.resize(size);
 
     if (is1v1) {
       if (topRow) topRow.style.maxWidth = `${size}px`;
-      if (humanSlot) humanSlot.style.maxWidth = `${size}px`;
+      if (bottomRow) bottomRow.style.maxWidth = `${size}px`;
     }
   }
 
@@ -950,7 +954,7 @@ class CarromGame {
         isHumanTurn: !this.rules.currentPlayer.isBot,
         canShoot: this.gameState === 'playing' && this.turnPhase === 'aiming',
         activeSide: this.rules.currentPlayer.side,
-        useBlueStriker: this.mode === GAME_MODES.ONE_V_ONE && !this.rules.currentPlayer.isBot,
+        useGrayStriker: this.mode === GAME_MODES.ONE_V_ONE,
         aim: this.showAimGuide ? this.aim : { active: false },
       });
     }
